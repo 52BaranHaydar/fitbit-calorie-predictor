@@ -1,5 +1,6 @@
 # 🔥 FitPulse AI - Fitbit Günlük Aktivite & Kalori Analitik Platformu
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Streamlit-FF4B4B?style=for-the-badge&logo=streamlit)](https://calorie-tahmini.streamlit.app/)
 [![Python](https://img.shields.io/badge/Python-3.9%2B-blue.svg)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.30%2B-FF4B4B.svg)](https://streamlit.io/)
 [![Scikit-Learn](https://img.shields.io/badge/Scikit--Learn-1.2%2B-F7931E.svg)](https://scikit-learn.org/)
@@ -7,6 +8,8 @@
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 **FitPulse AI**, Fitbit akıllı saat kullanıcılarının günlük fiziksel aktivite verilerini (Adım sayısı, aktif dakikalar, mesafe, hareketsiz süreler) işleyerek **Yapay Zeka ve Makine Öğrenimi (ML)** modelleri ile günlük yakılan kalori miktarını yüksek doğrulukla tahmin eden etkileşimli bir web uygulaması ve veri analitiği platformudur.
+
+🌐 **Canlı Uygulama Linki (Live Demo)**: [https://calorie-tahmini.streamlit.app/](https://calorie-tahmini.streamlit.app/)
 
 ---
 
@@ -100,25 +103,10 @@ Uygulama tarayıcınızda otomatik olarak `http://localhost:8501` adresinde aç�
 
 ---
 
-## 🚀 GitHub ve Streamlit Cloud Deployment (Yaygınlaştırma)
+## 🚀 Canlı Uygulama & GitHub Deployment
 
-Bu projeyi **GitHub** hesabınıza (`52BaranHaydar`) yükleyip **Streamlit Community Cloud** üzerinde ücretsiz olarak canlıya almak için şu adımları izleyin:
-
-### 1. GitHub Reposu Oluşturun ve Yükleyin
-```bash
-git init
-git add .
-git commit -m "feat: Initial commit for FitPulse AI Streamlit App with Screenshots"
-git branch -M main
-git remote add origin https://github.com/52BaranHaydar/fitbit-calorie-predictor.git
-git push -u origin main
-```
-
-### 2. Streamlit Cloud Üzerinde Yayına Alın
-1. [share.streamlit.io](https://share.streamlit.io/) adresine gidin ve GitHub hesabınızla (`52BaranHaydar`) giriş yapın.
-2. **"New app"** butonuna tıklayın.
-3. GitHub deponuzu (`52BaranHaydar/fitbit-calorie-predictor`), `main` dalını ve ana dosya olarak `app.py`'ı seçin.
-4. **"Deploy!"** butonuna tıklayın. Uygulamanız birkaç saniye içinde canlıya geçecektir!
+- **🌐 Canlı Web Uygulaması**: [https://calorie-tahmini.streamlit.app/](https://calorie-tahmini.streamlit.app/)
+- **📂 GitHub Reposu**: [https://github.com/52BaranHaydar/fitbit-calorie-predictor](https://github.com/52BaranHaydar/fitbit-calorie-predictor)
 
 ---
 
