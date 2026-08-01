@@ -119,23 +119,101 @@ def load_dataset():
         return df
     return None
 
+def train_and_build_models(df):
+    from sklearn.model_selection import GroupShuffleSplit
+    from sklearn.preprocessing import StandardScaler
+    from sklearn.pipeline import Pipeline
+    from sklearn.linear_model import LinearRegression, Ridge, Lasso
+    from sklearn.ensemble import (
+        RandomForestRegressor,
+        GradientBoostingRegressor,
+        HistGradientBoostingRegressor,
+        ExtraTreesRegressor
+    )
+    from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+
+    df_model = df[df["TotalSteps"] > 0].copy()
+    feature_cols = [
+        "TotalSteps", "TotalDistance", "VeryActiveMinutes", "FairlyActiveMinutes",
+        "LightlyActiveMinutes", "SedentaryMinutes", "TotalActiveMinutes", "IsWeekend",
+        "ActiveRatio", "IntensityWeightedMinutes", "StepsPerActiveMin"
+    ]
+    X = df_model[feature_cols]
+    y = df_model["Calories"]
+    groups = df_model["Id"]
+
+    gss = GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=42)
+    train_idx, test_idx = next(gss.split(X, y, groups=groups))
+
+    X_train, X_test = X.iloc[train_idx], X.iloc[test_idx]
+    y_train, y_test = y.iloc[train_idx], y.iloc[test_idx]
+
+    models = {
+        "Linear Regression": LinearRegression(),
+        "Ridge": Ridge(alpha=1.0, random_state=42),
+        "Lasso": Lasso(alpha=0.1, random_state=42),
+        "Random Forest": RandomForestRegressor(n_estimators=150, max_depth=10, min_samples_leaf=2, random_state=42),
+        "Gradient Boosting": GradientBoostingRegressor(n_estimators=150, learning_rate=0.05, max_depth=5, random_state=42),
+        "Hist Gradient Boosting": HistGradientBoostingRegressor(max_iter=150, learning_rate=0.05, max_depth=6, random_state=42),
+        "Extra Trees": ExtraTreesRegressor(n_estimators=150, max_depth=10, random_state=42)
+    }
+
+    results = []
+    trained_pipelines = {}
+
+    for name, model in models.items():
+        pipe = Pipeline([
+            ("scaler", StandardScaler()),
+            ("model", model)
+        ])
+        pipe.fit(X_train, y_train)
+        y_pred = pipe.predict(X_test)
+        mae = mean_absolute_error(y_test, y_pred)
+        rmse = np.sqrt(mean_squared_error(y_test, y_pred))
+        r2 = r2_score(y_test, y_pred)
+        mape = np.mean(np.abs((y_test - y_pred) / y_test)) * 100
+        results.append({
+            "model": name,
+            "MAE": round(float(mae), 2),
+            "RMSE": round(float(rmse), 2),
+            "R2": round(float(r2), 4),
+            "MAPE (%)": round(float(mape), 2)
+        })
+        trained_pipelines[name] = pipe
+
+    results_df = pd.DataFrame(results).sort_values(by="R2", ascending=False)
+    best_model_name = results_df.iloc[0]["model"]
+    best_pipeline = trained_pipelines[best_model_name]
+
+    return {
+        "best_model_name": best_model_name,
+        "pipeline": best_pipeline,
+        "feature_cols": feature_cols,
+        "benchmark": results,
+        "all_pipelines": trained_pipelines
+    }
+
 @st.cache_resource
-def load_trained_model():
+def get_or_train_model(_df):
     if os.path.exists("model_pipeline.pkl"):
-        return joblib.load("model_pipeline.pkl")
-    return None
+        try:
+            return joblib.load("model_pipeline.pkl")
+        except Exception:
+            pass
+    # Fallback to dynamic training if pickle unpickling fails due to python version mismatch
+    return train_and_build_models(_df)
 
 def main():
     df = load_dataset()
-    model_data = load_trained_model()
+    if df is None:
+        st.error("❌ 'Daily_activity_clean.csv' bulunamadı. Lütfen dosyanın proje dizininde olduğunu kontrol edin.")
+        return
+
+    model_data = get_or_train_model(df)
 
     # --- Header ---
     st.markdown('<div class="header-title">🔥 FitPulse AI - Fitbit Aktivite & Kalori Analitik Platformu</div>', unsafe_allow_html=True)
     st.markdown('<div class="sub-title">Yapay zeka destekli günlük kalori tahmini, etkileşimli aktivite analizi ve model kıyaslama paneli</div>', unsafe_allow_html=True)
-
-    if df is None:
-        st.error("❌ 'Daily_activity_clean.csv' bulunamadı. Lütfen dosyanın proje dizininde olduğunu kontrol edin.")
-        return
 
     # --- Sidebar ---
     st.sidebar.image("https://img.icons8.com/isometric-folders/100/fire-element.png", width=70)
@@ -295,10 +373,6 @@ def main():
         st.subheader("⚡ Yapay Zeka Canlı Kalori Tahmin Hesaplayıcısı")
         st.write("Günlük fiziksel aktivite değerlerinizi girerek harcanan kalori miktarını anında tahmin edin.")
 
-        if model_data is None:
-            st.error("⚠️ Eğitilmiş model bulunamadı! Lütfen önce `train_model.py` scriptini çalıştırın.")
-            return
-
         selected_model_name = st.selectbox(
             "🔮 Kullanılacak ML Modelini Seçin:",
             list(model_data["all_pipelines"].keys()),
@@ -375,10 +449,6 @@ def main():
     # ==========================================
     elif app_mode == "🤖 Model Benchmark & Analiz":
         st.subheader("🤖 Makine Öğrenimi Model Performans Benchmarking")
-
-        if model_data is None:
-            st.error("⚠️ Eğitilmiş model bulunamadı!")
-            return
 
         benchmark_df = pd.DataFrame(model_data["benchmark"]).sort_values(by="R2", ascending=False)
         
